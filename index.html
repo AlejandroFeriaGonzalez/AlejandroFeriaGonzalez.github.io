@@ -50,6 +50,14 @@
   .block{padding-top:13vh;padding-bottom:13vh}
 
   .hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:20px}
+  /* Translucent paper panel keeps the hero text legible over the live ink */
+  .hero .hero-panel{
+    display:flex;flex-direction:column;gap:20px;align-items:flex-start;
+    background:rgba(239,234,224,.68);
+    backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+    border:1px solid var(--line);border-radius:6px;
+    padding:clamp(28px,5vw,52px);
+  }
   .hero .role{
     font-size:clamp(12px,1.5vw,15px);letter-spacing:.44em;text-transform:uppercase;
     color:rgba(26,26,31,.6);
@@ -190,21 +198,23 @@
 
 <div class="content">
   <header class="section hero">
-    <!-- PLACEHOLDER: your title/role -->
-    <div class="role">Software Developer</div>
-    <!-- PLACEHOLDER: your name -->
-    <h1>ALEJANDRO</h1>
-    <!-- PLACEHOLDER: short tagline about what you do -->
-    <p class="tagline">
-      I design and build software for the web — from interactive
-      front-ends to the systems behind them. This page is painted
-      live by a GPU fluid simulation; move your cursor and leave a trace.
-    </p>
-    <div class="hero-links">
-      <!-- PLACEHOLDER: your real profile URLs -->
-      <a href="#" target="_blank" rel="noopener">GitHub</a>
-      <a href="#" target="_blank" rel="noopener">LinkedIn</a>
-      <a href="mailto:alejandro@dapperglobal.com">Email</a>
+    <div class="hero-panel">
+      <!-- PLACEHOLDER: your title/role -->
+      <div class="role">Software Developer</div>
+      <!-- PLACEHOLDER: your name -->
+      <h1>ALEJANDRO</h1>
+      <!-- PLACEHOLDER: short tagline about what you do -->
+      <p class="tagline">
+        I design and build software for the web — from interactive
+        front-ends to the systems behind them. This page is painted
+        live by a GPU fluid simulation; move your cursor and leave a trace.
+      </p>
+      <div class="hero-links">
+        <!-- PLACEHOLDER: your real profile URLs -->
+        <a href="#" target="_blank" rel="noopener">GitHub</a>
+        <a href="#" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="mailto:alejandro@dapperglobal.com">Email</a>
+      </div>
     </div>
     <div class="scroll-cue">SCROLL ↓</div>
   </header>
