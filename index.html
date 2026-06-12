@@ -20,24 +20,6 @@
   body{font-family:"Shippori Mincho","Yu Mincho","Hiragino Mincho ProN",serif;color:var(--sumi)}
   canvas{display:block;width:100vw;height:100vh;cursor:crosshair;touch-action:none}
 
-  /* ── 縦書きタイトル ───────────────────── */
-  .title{
-    position:fixed;top:28px;left:26px;z-index:5;pointer-events:none;
-    writing-mode:vertical-rl;display:flex;gap:14px;align-items:flex-start;
-  }
-  .title h1{
-    font-size:clamp(26px,3.4vw,40px);font-weight:700;letter-spacing:.42em;
-    color:var(--sumi);
-  }
-  .title .sub{
-    font-size:11px;letter-spacing:.34em;color:rgba(26,26,31,.55);
-    padding-top:6px;
-  }
-  .title::after{
-    content:"";display:block;width:1px;align-self:stretch;
-    background:linear-gradient(to bottom,var(--line),transparent);
-    margin-right:2px;
-  }
 
   /* ── ヒント ──────────────────────────── */
   .hint{
@@ -109,7 +91,6 @@
   }
 
   @media (max-width:640px){
-    .title{top:20px;left:16px}
     .dock{gap:12px;padding:10px 14px}
     .act{font-size:11px;letter-spacing:.12em}
     .inks{gap:11px}
@@ -119,26 +100,21 @@
 <body>
 
 
-<div class="title">
-  <h1>墨流し</h1>
-  <div class="sub">SUMINAGASHI — INK DISSOLUTION</div>
-</div>
+<div class="hint" id="hint">T R A C E   T H E   S C R E E N   T O   F L O W   T H E   I N K</div>
 
-<div class="hint" id="hint">画 面 を な ぞ っ て 墨 を 流 す</div>
-
-<div class="dock" role="toolbar" aria-label="墨の操作">
+<div class="dock" role="toolbar" aria-label="Ink controls">
   <div class="inks" id="inks">
-    <button class="ink ink-cycle"   data-ink="cycle"   aria-pressed="true" ><span class="lbl">巡</span></button>
-    <button class="ink ink-sumi"    data-ink="sumi"    aria-pressed="false"><span class="lbl">墨</span></button>
-    <button class="ink ink-ai"      data-ink="ai"      aria-pressed="false"><span class="lbl">藍</span></button>
-    <button class="ink ink-shu"     data-ink="shu"     aria-pressed="false"><span class="lbl">朱</span></button>
-    <button class="ink ink-matsuba" data-ink="matsuba" aria-pressed="false"><span class="lbl">松葉</span></button>
+    <button class="ink ink-cycle"   data-ink="cycle"   aria-pressed="true" ><span class="lbl">Cycle</span></button>
+    <button class="ink ink-sumi"    data-ink="sumi"    aria-pressed="false"><span class="lbl">Sumi</span></button>
+    <button class="ink ink-ai"      data-ink="ai"      aria-pressed="false"><span class="lbl">Indigo</span></button>
+    <button class="ink ink-shu"     data-ink="shu"     aria-pressed="false"><span class="lbl">Vermilion</span></button>
+    <button class="ink ink-matsuba" data-ink="matsuba" aria-pressed="false"><span class="lbl">Pine</span></button>
   </div>
   <div class="sep"></div>
-  <button class="act" id="autoBtn" aria-pressed="true" title="放置中の自動滴下と水流のオン/オフ">
-    <span class="dot"></span>自動演出
+  <button class="act" id="autoBtn" aria-pressed="true" title="Toggle automatic dripping and water flow while idle">
+    <span class="dot"></span>Auto
   </button>
-  <button class="act" id="washBtn" title="インクを徐々に洗い流す">洗い流す</button>
+  <button class="act" id="washBtn" title="Gradually wash away the ink">Wash</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
