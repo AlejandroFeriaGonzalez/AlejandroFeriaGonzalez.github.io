@@ -111,6 +111,9 @@
     <button class="ink ink-matsuba" data-ink="matsuba" aria-pressed="false"><span class="lbl">Pine</span></button>
   </div>
   <div class="sep"></div>
+  <button class="act" id="hoverBtn" aria-pressed="true" title="Paint automatically while hovering; the color changes every 3 seconds">
+    <span class="dot"></span>Hover Draw
+  </button>
   <button class="act" id="autoBtn" aria-pressed="true" title="Toggle automatic dripping and water flow while idle">
     <span class="dot"></span>Auto
   </button>
@@ -443,7 +446,7 @@ function currentInkColor(advance) {
 }
 
 /* ── ポインタ ── */
-const pointer = { down: false, moved: false, x: 0, y: 0, px: 0, py: 0, color: INKS.sumi };
+const pointer = { down: false, over: false, moved: false, x: 0, y: 0, px: 0, py: 0, color: INKS.sumi };
 let lastInteraction = 0;
 
 function toUV(e) {
@@ -467,22 +470,51 @@ canvas.addEventListener('pointermove', e => {
   pointer.moved = true;
   lastInteraction = performance.now();
 });
+canvas.addEventListener('pointerenter', e => {
+  const p = toUV(e);
+  pointer.over = true;
+  pointer.x = pointer.px = p.x; pointer.y = pointer.py = p.y;
+});
+canvas.addEventListener('pointerleave', () => { pointer.over = false; });
 addEventListener('pointerup', () => { pointer.down = false; });
 addEventListener('pointercancel', () => { pointer.down = false; });
 
 function applyPointer() {
-  if (!pointer.moved) return;
-  pointer.moved = false;
-  const dx = pointer.x - pointer.px;
-  const dy = pointer.y - pointer.py;
-  if (Math.abs(dx) + Math.abs(dy) < 1e-6) return;
-  const fx = dx * config.SPLAT_FORCE;
-  const fy = dy * config.SPLAT_FORCE;
-  // ドラッグ中は墨も曳く。ホバーは水だけ動かす
-  splatVelocity(pointer.x, pointer.y, fx, fy, pointer.down ? 2.0 : 1.4);
-  if (pointer.down) {
-    const speed = Math.min(Math.hypot(dx, dy) * 30, 1);
-    splatDye(pointer.x, pointer.y, inkAbsorption(pointer.color, 0.06 + speed * 0.12), 0.9);
+  const hoverDraw = autoDraw && pointer.over && !pointer.down;
+  let speed = 0;
+  if (pointer.moved) {
+    pointer.moved = false;
+    const dx = pointer.x - pointer.px;
+    const dy = pointer.y - pointer.py;
+    if (Math.abs(dx) + Math.abs(dy) >= 1e-6) {
+      const fx = dx * config.SPLAT_FORCE;
+      const fy = dy * config.SPLAT_FORCE;
+      splatVelocity(pointer.x, pointer.y, fx, fy, (pointer.down || hoverDraw) ? 2.0 : 1.4);
+      speed = Math.min(Math.hypot(dx, dy) * 30, 1);
+      if (pointer.down) {
+        splatDye(pointer.x, pointer.y, inkAbsorption(pointer.color, 0.06 + speed * 0.12), 0.9);
+      }
+    }
+  }
+  // hover-draw: paint at the cursor even without pressing; a still cursor bleeds slowly
+  if (hoverDraw) {
+    splatDye(pointer.x, pointer.y, inkAbsorption(autoColor, 0.02 + speed * 0.12), 0.9);
+    hideHint();
+  }
+}
+
+/* ── 自動描画: ホバーで描く。色は3秒ごとに巡る ── */
+let autoDraw = true;
+let autoColorIdx = 0;
+let autoColor = INKS[INK_KEYS[autoColorIdx]];
+let nextColorSwap = 3000;
+function updateAutoColor(dt) {
+  if (inkMode !== 'cycle') { autoColor = INKS[inkMode] || INKS.sumi; return; }
+  nextColorSwap -= dt * 1000;
+  if (nextColorSwap <= 0) {
+    autoColorIdx = (autoColorIdx + 1) % INK_KEYS.length;
+    autoColor = INKS[INK_KEYS[autoColorIdx]];
+    nextColorSwap = 3000;
   }
 }
 
@@ -602,6 +634,7 @@ function frame(now) {
   dt = Math.min(dt, 1 / 30);
   if (dt <= 0) return;
 
+  updateAutoColor(dt);
   applyPointer();
   autoUpdate(now, dt);
   step(dt);
@@ -635,6 +668,12 @@ document.getElementById('inks').addEventListener('click', e => {
   inkMode = btn.dataset.ink;
   document.querySelectorAll('.ink').forEach(b =>
     b.setAttribute('aria-pressed', String(b === btn)));
+});
+
+const hoverBtn = document.getElementById('hoverBtn');
+hoverBtn.addEventListener('click', () => {
+  autoDraw = !autoDraw;
+  hoverBtn.setAttribute('aria-pressed', String(autoDraw));
 });
 
 const autoBtn = document.getElementById('autoBtn');
