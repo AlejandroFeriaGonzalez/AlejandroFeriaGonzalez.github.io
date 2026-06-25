@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>墨流し — Suminagashi</title>
+<title>Alejandro Feria Gonzalez</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -22,7 +22,7 @@
   canvas{display:block;position:fixed;top:0;left:0;z-index:0;width:100vw;height:100vh;cursor:crosshair;touch-action:none}
 
 
-  /* ── ヒント ──────────────────────────── */
+  /* ── Hint ───────────────────────────── */
   .hint{
     position:fixed;left:50%;bottom:108px;transform:translateX(-50%);
     z-index:5;pointer-events:none;text-align:center;
@@ -121,7 +121,7 @@
     font-size:11px;letter-spacing:.3em;color:rgba(26,26,31,.45);
   }
 
-  /* ── 下部コントロール ─────────────────── */
+  /* ── Bottom Controls ────────────────── */
   .dock{
     position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
     z-index:6;display:flex;align-items:center;gap:22px;
@@ -275,7 +275,7 @@
     </div>
   </section>
 
-  <div class="foot">© 2026 ALEJANDRO — PAINTED LIVE WITH SUMINAGASHI</div>
+  <div class="foot">© 2026 ALEJANDRO FERIA GONZALEZ</div>
 </div>
 
 <div class="hint" id="hint">T R A C E   T H E   S C R E E N   T O   F L O W   T H E   I N K</div>
@@ -304,26 +304,26 @@
 'use strict';
 
 /* ════════════════════════════════════════════════
-   墨流し — GPU流体シミュレーション
-   速度場: Stable Fluids (advect → vorticity → project)
-   染料場: 吸光度(absorption)として蓄積し、
-           表示時に 紙色 × exp(-A) で減法混色する
+   Ink Flow — GPU Fluid Simulation
+   Velocity field: Stable Fluids (advect → vorticity → project)
+   Dye field: accumulated as absorption (absorbance), displayed
+              as paper color × exp(-A) via subtractive mixing
    ════════════════════════════════════════════════ */
 
 const config = {
-  SIM_RES: 256,            // 速度場の解像度
-  DYE_RES: 1280,           // 染料場の解像度(長辺)
+  SIM_RES: 256,            // velocity field resolution
+  DYE_RES: 1280,           // dye field resolution (long side)
   PRESSURE_ITER: 28,
-  VEL_DISSIPATION: 0.16,   // 速度の減衰
-  DYE_DISSIPATION: 0.07,   // 墨の褪せ(小さいほど残る)
-  CURL: 14,                // 渦の強さ
+  VEL_DISSIPATION: 0.16,   // velocity dissipation
+  DYE_DISSIPATION: 0.07,   // ink fading (smaller = longer lasting)
+  CURL: 14,                // vortex strength
   SPLAT_RADIUS: 0.0026,
   SPLAT_FORCE: 5200,
 };
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ── インク定義(表示色 → 吸光ベクトル) ── */
+/* ── Ink definitions (display color → absorption vector) ── */
 const INKS = {
   sumi:    new THREE.Color('#1a1a1f'),
   ai:      new THREE.Color('#16407a'),
@@ -333,7 +333,7 @@ const INKS = {
 const INK_KEYS = Object.keys(INKS);
 const PAPER = new THREE.Color('#efeae0');
 
-// 表示色cのインクを、吸光度ベクトルへ(濃いほど exp(-A) がcに近づく)
+// Convert ink display color c to an absorption vector (denser ink → exp(-A) approaches c)
 function inkAbsorption(c, strength) {
   const e = 0.012;
   return new THREE.Vector3(
@@ -343,7 +343,7 @@ function inkAbsorption(c, strength) {
   );
 }
 
-/* ── レンダラ ── */
+/* ── Renderer ── */
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, depth: false, stencil: false });
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -355,7 +355,7 @@ const scene = new THREE.Scene();
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
 scene.add(quad);
 
-/* ── FBO ── */
+/* ── Framebuffer Objects ── */
 function makeRT(w, h) {
   return new THREE.WebGLRenderTarget(w, h, {
     minFilter: THREE.LinearFilter,
@@ -394,7 +394,7 @@ const pressure   = makeDoubleFBO(S.sw, S.sh);
 const curlRT     = makeRT(S.sw, S.sh);
 const divergeRT  = makeRT(S.sw, S.sh);
 
-/* ── シェーダ ── */
+/* ── Shaders ── */
 const VERT = /* glsl */`
   varying vec2 vUv;
   void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
@@ -533,7 +533,7 @@ const clearMat = prog(/* glsl */`
   void main(){ gl_FragColor = uValue * texture2D(uTexture, vUv); }
 `, { uTexture: { value: null }, uValue: { value: 0.8 } });
 
-/* ── 表示: 和紙テクスチャ + 減法混色 ── */
+/* ── Display: washi paper texture + subtractive mixing ── */
 const displayMat = prog(/* glsl */`
   precision highp float;
   varying vec2 vUv;
@@ -551,18 +551,18 @@ const displayMat = prog(/* glsl */`
   }
 
   void main(){
-    // 和紙の繊維ノイズ
+    // washi paper fiber noise
     float fiber = noise(vUv * 420.0) * 0.028
                 + noise(vUv * 180.0) * 0.022
                 + noise(vUv * 60.0)  * 0.018;
 
-    // 吸光度 A を取得
+    // sample absorption A
     vec3 A = texture2D(uDye, vUv).rgb;
 
-    // 減法混色: paper × exp(-A) + fiber
+    // subtractive mixing: paper × exp(-A) + fiber
     vec3 col = uPaper * exp(-A) + fiber;
 
-    // 端の暗み(和紙の縁)
+    // edge darkening (washi paper border vignette)
     vec2 uv2 = vUv * (1.0 - vUv.yx);
     float vign = pow(uv2.x * uv2.y * 15.0, 0.18);
     col *= 0.92 + 0.08 * vign;
@@ -575,14 +575,14 @@ const displayMat = prog(/* glsl */`
   uTime: { value: 0 },
 });
 
-/* ── blit ── */
+/* ── Blit (render to target) ── */
 function blit(mat, target) {
   quad.material = mat;
   renderer.setRenderTarget(target);
   renderer.render(scene, camera);
 }
 
-/* ── スプラット ── */
+/* ── Splat ── */
 function splatVelocity(x, y, fx, fy, radiusMul) {
   splatMat.uniforms.uTarget.value = velocity.read.texture;
   splatMat.uniforms.uAspect.value = innerWidth / innerHeight;
@@ -602,7 +602,7 @@ function splatDye(x, y, absorption, radiusMul) {
   dye.swap();
 }
 
-/* ── 一滴落とす ── */
+/* ── Drop a single ink drop ── */
 function dropInk(x, y, color, strength) {
   const abs = inkAbsorption(color, strength * 0.22);
   splatDye(x, y, abs, 1.0);
@@ -611,7 +611,7 @@ function dropInk(x, y, color, strength) {
   splatVelocity(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, 1.2);
 }
 
-/* ── インクモード ── */
+/* ── Ink Mode ── */
 let inkMode = 'cycle';
 let inkCycleIdx = 0;
 function currentInkColor(advance) {
@@ -623,7 +623,7 @@ function currentInkColor(advance) {
   return INKS[inkMode] || INKS.sumi;
 }
 
-/* ── ポインタ ── */
+/* ── Pointer ── */
 const pointer = { down: false, over: false, moved: false, x: 0, y: 0, px: 0, py: 0, color: INKS.sumi };
 let lastInteraction = 0;
 
@@ -681,7 +681,7 @@ function applyPointer() {
   }
 }
 
-/* ── 自動描画: ホバーで描く。色は3秒ごとに巡る ── */
+/* ── Auto-draw: paint while hovering; color cycles every 3 seconds ── */
 let autoDraw = true;
 let autoColorIdx = 0;
 let autoColor = INKS[INK_KEYS[autoColorIdx]];
@@ -696,7 +696,7 @@ function updateAutoColor(dt) {
   }
 }
 
-/* ── 自動演出: 滴下と緩い水流 ── */
+/* ── Auto animation: ink drops and gentle water flow ── */
 let autoFlow = true;
 let nextDrop = 1200;
 let nextStir = 2600;
@@ -712,7 +712,7 @@ function autoUpdate(now, dt) {
     const c = INKS[INK_KEYS[Math.floor(Math.random() * INK_KEYS.length)]];
     dropInk(x, y, c, 0.8 + Math.random() * 0.7);
 
-    // 三割の確率で近くにもう一滴(別色)を続けて落とし、混色を起こす
+    // 30% chance to drop a second nearby drop in a different color, causing mixing
     if (Math.random() < 0.3) {
       const c2 = INKS[INK_KEYS[Math.floor(Math.random() * INK_KEYS.length)]];
       const x2 = Math.min(Math.max(x + (Math.random() - 0.5) * 0.16, 0.08), 0.92);
@@ -722,7 +722,7 @@ function autoUpdate(now, dt) {
     nextDrop = (reducedMotion ? 6500 : 2600) + Math.random() * 2600;
   }
 
-  // 弱い"水流"で全体をゆっくり巡らせる
+  // gentle "water flow" to slowly circulate the ink across the canvas
   nextStir -= dt * 1000;
   if (!reducedMotion && nextStir <= 0) {
     const t = now * 0.00012;
@@ -734,11 +734,11 @@ function autoUpdate(now, dt) {
   }
 }
 
-/* ── 洗い流し ── */
+/* ── Wash Away ── */
 let washing = 0;
 function wash() { washing = 1.6; }
 
-/* ── シミュレーションステップ ── */
+/* ── Simulation Step ── */
 function step(dt) {
   const sw = S.sw, sh = S.sh;
 
@@ -761,7 +761,7 @@ function step(dt) {
   divergeMat.uniforms.uTexel.value.copy(velocity.texel);
   blit(divergeMat, divergeRT);
 
-  // pressure: 減衰させてから反復
+  // pressure: attenuate then iterate
   clearMat.uniforms.uTexture.value = pressure.read.texture;
   clearMat.uniforms.uValue.value = 0.8;
   blit(clearMat, pressure.write);
@@ -803,7 +803,7 @@ function step(dt) {
   if (washing > 0) washing -= dt;
 }
 
-/* ── メインループ ── */
+/* ── Main Loop ── */
 let lastT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
@@ -823,7 +823,7 @@ function frame(now) {
   blit(displayMat, null);
 }
 
-/* ── 初期演出: 三滴 ── */
+/* ── Initial animation: three drops ── */
 function seed() {
   dropInk(0.38, 0.58, INKS.sumi, 0.75);
   setTimeout(() => dropInk(0.62, 0.42, INKS.ai, 0.6), 450);
@@ -871,7 +871,7 @@ addEventListener('keydown', e => {
   if (e.key === 'x' || e.key === 'X') wash();
 });
 
-/* ── リサイズ ── */
+/* ── Resize ── */
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   S = simSizes();
