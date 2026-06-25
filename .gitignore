@@ -127,6 +127,8 @@ dist
 
 # pnpm
 .pnpm-store
+# Not a workspace — pnpm regenerates this with invalid placeholder content and breaks CI
+pnpm-workspace.yaml
 
 # yarn v3
 .pnp.*
